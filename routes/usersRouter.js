@@ -25,8 +25,12 @@ const { usersService } = require('../services');
  *               items:
  *                 $ref: '#/components/schemas/User'
  */
-router.get('/', (req, res) => {
-    res.json(usersService.getAll());
+router.get('/', async (req, res) => {
+    try {
+        res.json(await usersService.getAll());
+    } catch (e) {
+        res.status(500).json({ message: e.message });
+    }
 });
 
 /**
@@ -40,20 +44,24 @@ router.get('/', (req, res) => {
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *     responses:
  *       200:
  *         description: Usuario encontrado
  *       404:
  *         description: Usuario no encontrado
  */
-router.get('/:id', (req, res) => {
-    const { id } = req.params;
-    const user = usersService.getById(id);
-    if (!user) {
-        return res.status(404).json({ message: `Usuario con id ${id} no encontrado` });
+router.get('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const user = await usersService.getById(id);
+        if (!user) {
+            return res.status(404).json({ message: `Usuario con id ${id} no encontrado` });
+        }
+        res.json(user);
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-    res.json(user);
 });
 
 /**
@@ -74,13 +82,17 @@ router.get('/:id', (req, res) => {
  *       400:
  *         description: Faltan datos obligatorios
  */
-router.post('/', (req, res) => {
-    const { Name, Username, pass } = req.body;
-    if (!Name || !Username || !pass) {
-        return res.status(400).json({ message: 'Name, Username y pass son obligatorios' });
+router.post('/', async (req, res) => {
+    try {
+        const { Name, Username, pass } = req.body;
+        if (!Name || !Username || !pass) {
+            return res.status(400).json({ message: 'Name, Username y pass son obligatorios' });
+        }
+        const newUser = await usersService.create({ Name, Username, pass });
+        res.status(201).json(newUser);
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-    const newUser = usersService.create({ Name, Username, pass });
-    res.status(201).json(newUser);
 });
 
 /**
@@ -94,7 +106,7 @@ router.post('/', (req, res) => {
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *     requestBody:
  *       required: true
  *       content:
@@ -109,17 +121,21 @@ router.post('/', (req, res) => {
  *       404:
  *         description: Usuario no encontrado
  */
-router.put('/:id', (req, res) => {
-    const { id } = req.params;
-    const { Name, Username, pass } = req.body;
-    if (!Name || !Username || !pass) {
-        return res.status(400).json({ message: 'Name, Username y pass son obligatorios' });
+router.put('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { Name, Username, pass } = req.body;
+        if (!Name || !Username || !pass) {
+            return res.status(400).json({ message: 'Name, Username y pass son obligatorios' });
+        }
+        const updated = await usersService.update(id, { Name, Username, pass });
+        if (!updated) {
+            return res.status(404).json({ message: `Usuario con id ${id} no encontrado` });
+        }
+        res.json(updated);
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-    const updated = usersService.update(id, { Name, Username, pass });
-    if (!updated) {
-        return res.status(404).json({ message: `Usuario con id ${id} no encontrado` });
-    }
-    res.json(updated);
 });
 
 /**
@@ -133,7 +149,7 @@ router.put('/:id', (req, res) => {
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *     requestBody:
  *       required: true
  *       content:
@@ -153,14 +169,18 @@ router.put('/:id', (req, res) => {
  *       404:
  *         description: Usuario no encontrado
  */
-router.patch('/:id', (req, res) => {
-    const { id } = req.params;
-    const updates = req.body;
-    const patched = usersService.patch(id, updates);
-    if (!patched) {
-        return res.status(404).json({ message: `Usuario con id ${id} no encontrado` });
+router.patch('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const updates = req.body;
+        const patched = await usersService.patch(id, updates);
+        if (!patched) {
+            return res.status(404).json({ message: `Usuario con id ${id} no encontrado` });
+        }
+        res.json(patched);
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-    res.json(patched);
 });
 
 /**
@@ -174,20 +194,24 @@ router.patch('/:id', (req, res) => {
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *     responses:
  *       200:
  *         description: Usuario eliminado
  *       404:
  *         description: Usuario no encontrado
  */
-router.delete('/:id', (req, res) => {
-    const { id } = req.params;
-    const deleted = usersService.delete(id);
-    if (!deleted) {
-        return res.status(404).json({ message: `Usuario con id ${id} no encontrado` });
+router.delete('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const deleted = await usersService.delete(id);
+        if (!deleted) {
+            return res.status(404).json({ message: `Usuario con id ${id} no encontrado` });
+        }
+        res.json({ message: `Usuario con id ${id} eliminado exitosamente`, user: deleted });
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-    res.json({ message: `Usuario con id ${id} eliminado exitosamente`, user: deleted });
 });
 
 module.exports = router;

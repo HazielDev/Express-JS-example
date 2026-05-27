@@ -25,8 +25,12 @@ const { inventoryMovementsService, productsService } = require('../services');
  *               items:
  *                 $ref: '#/components/schemas/InventoryMovement'
  */
-router.get('/', (req, res) => {
-    res.json(inventoryMovementsService.getAll());
+router.get('/', async (req, res) => {
+    try {
+        res.json(await inventoryMovementsService.getAll());
+    } catch (e) {
+        res.status(500).json({ message: e.message });
+    }
 });
 
 /**
@@ -40,20 +44,24 @@ router.get('/', (req, res) => {
  *         name: productId
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *     responses:
  *       200:
  *         description: Movimientos del producto
  *       404:
  *         description: No se encontraron movimientos
  */
-router.get('/product/:productId', (req, res) => {
-    const { productId } = req.params;
-    const movements = inventoryMovementsService.getByProductId(productId);
-    if (movements.length === 0) {
-        return res.status(404).json({ message: `No se encontraron movimientos para el productId ${productId}` });
+router.get('/product/:productId', async (req, res) => {
+    try {
+        const { productId } = req.params;
+        const movements = await inventoryMovementsService.getByProductId(productId);
+        if (movements.length === 0) {
+            return res.status(404).json({ message: `No se encontraron movimientos para el productId ${productId}` });
+        }
+        res.json(movements);
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-    res.json(movements);
 });
 
 /**
@@ -67,20 +75,24 @@ router.get('/product/:productId', (req, res) => {
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *     responses:
  *       200:
  *         description: Movimiento encontrado
  *       404:
  *         description: Movimiento no encontrado
  */
-router.get('/:id', (req, res) => {
-    const { id } = req.params;
-    const movement = inventoryMovementsService.getById(id);
-    if (!movement) {
-        return res.status(404).json({ message: `Movimiento con id ${id} no encontrado` });
+router.get('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const movement = await inventoryMovementsService.getById(id);
+        if (!movement) {
+            return res.status(404).json({ message: `Movimiento con id ${id} no encontrado` });
+        }
+        res.json(movement);
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-    res.json(movement);
 });
 
 /**
@@ -101,20 +113,23 @@ router.get('/:id', (req, res) => {
  *       400:
  *         description: Datos inválidos
  */
-router.post('/', (req, res) => {
-    const { productId, quantity, movementType, date, description } = req.body;
-    if (!productId || !quantity || !movementType) {
-        return res.status(400).json({ message: 'productId, quantity y movementType son obligatorios' });
+router.post('/', async (req, res) => {
+    try {
+        const { productId, quantity, movementType, date, description } = req.body;
+        if (!productId || !quantity || !movementType) {
+            return res.status(400).json({ message: 'productId, quantity y movementType son obligatorios' });
+        }
+        if (!inventoryMovementsService.isValidMovementType(movementType)) {
+            return res.status(400).json({ message: `movementType debe ser uno de: ${inventoryMovementsService.getMovementTypes().join(', ')}` });
+        }
+        if (!await productsService.getById(productId)) {
+            return res.status(400).json({ message: `Producto con id ${productId} no encontrado` });
+        }
+        const newMovement = await inventoryMovementsService.create({ productId, quantity, movementType, date, description });
+        res.status(201).json(newMovement);
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-    if (!inventoryMovementsService.isValidMovementType(movementType)) {
-        return res.status(400).json({ message: `movementType debe ser uno de: ${inventoryMovementsService.getMovementTypes().join(', ')}` });
-    }
-    // Validar que el producto exista
-    if (!productsService.getById(productId)) {
-        return res.status(400).json({ message: `Producto con id ${productId} no encontrado` });
-    }
-    const newMovement = inventoryMovementsService.create({ productId, quantity, movementType, date, description });
-    res.status(201).json(newMovement);
 });
 
 /**
@@ -128,7 +143,7 @@ router.post('/', (req, res) => {
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *     requestBody:
  *       required: true
  *       content:
@@ -143,20 +158,24 @@ router.post('/', (req, res) => {
  *       404:
  *         description: Movimiento no encontrado
  */
-router.put('/:id', (req, res) => {
-    const { id } = req.params;
-    const { productId, quantity, movementType, date, description } = req.body;
-    if (!productId || !quantity || !movementType) {
-        return res.status(400).json({ message: 'productId, quantity y movementType son obligatorios' });
+router.put('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { productId, quantity, movementType, date, description } = req.body;
+        if (!productId || !quantity || !movementType) {
+            return res.status(400).json({ message: 'productId, quantity y movementType son obligatorios' });
+        }
+        if (!inventoryMovementsService.isValidMovementType(movementType)) {
+            return res.status(400).json({ message: `movementType debe ser uno de: ${inventoryMovementsService.getMovementTypes().join(', ')}` });
+        }
+        const updated = await inventoryMovementsService.update(id, { productId, quantity, movementType, date, description });
+        if (!updated) {
+            return res.status(404).json({ message: `Movimiento con id ${id} no encontrado` });
+        }
+        res.json(updated);
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-    if (!inventoryMovementsService.isValidMovementType(movementType)) {
-        return res.status(400).json({ message: `movementType debe ser uno de: ${inventoryMovementsService.getMovementTypes().join(', ')}` });
-    }
-    const updated = inventoryMovementsService.update(id, { productId, quantity, movementType, date, description });
-    if (!updated) {
-        return res.status(404).json({ message: `Movimiento con id ${id} no encontrado` });
-    }
-    res.json(updated);
 });
 
 /**
@@ -170,7 +189,7 @@ router.put('/:id', (req, res) => {
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *     requestBody:
  *       required: true
  *       content:
@@ -179,7 +198,7 @@ router.put('/:id', (req, res) => {
  *             type: object
  *             properties:
  *               productId:
- *                 type: integer
+ *                 type: string
  *               quantity:
  *                 type: integer
  *               movementType:
@@ -198,17 +217,21 @@ router.put('/:id', (req, res) => {
  *       404:
  *         description: Movimiento no encontrado
  */
-router.patch('/:id', (req, res) => {
-    const { id } = req.params;
-    const updates = req.body;
-    if (updates.movementType && !inventoryMovementsService.isValidMovementType(updates.movementType)) {
-        return res.status(400).json({ message: `movementType debe ser uno de: ${inventoryMovementsService.getMovementTypes().join(', ')}` });
+router.patch('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const updates = req.body;
+        if (updates.movementType && !inventoryMovementsService.isValidMovementType(updates.movementType)) {
+            return res.status(400).json({ message: `movementType debe ser uno de: ${inventoryMovementsService.getMovementTypes().join(', ')}` });
+        }
+        const patched = await inventoryMovementsService.patch(id, updates);
+        if (!patched) {
+            return res.status(404).json({ message: `Movimiento con id ${id} no encontrado` });
+        }
+        res.json(patched);
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-    const patched = inventoryMovementsService.patch(id, updates);
-    if (!patched) {
-        return res.status(404).json({ message: `Movimiento con id ${id} no encontrado` });
-    }
-    res.json(patched);
 });
 
 /**
@@ -222,20 +245,24 @@ router.patch('/:id', (req, res) => {
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *     responses:
  *       200:
  *         description: Movimiento eliminado
  *       404:
  *         description: Movimiento no encontrado
  */
-router.delete('/:id', (req, res) => {
-    const { id } = req.params;
-    const deleted = inventoryMovementsService.delete(id);
-    if (!deleted) {
-        return res.status(404).json({ message: `Movimiento con id ${id} no encontrado` });
+router.delete('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const deleted = await inventoryMovementsService.delete(id);
+        if (!deleted) {
+            return res.status(404).json({ message: `Movimiento con id ${id} no encontrado` });
+        }
+        res.json({ message: `Movimiento con id ${id} eliminado exitosamente`, movement: deleted });
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-    res.json({ message: `Movimiento con id ${id} eliminado exitosamente`, movement: deleted });
 });
 
 module.exports = router;

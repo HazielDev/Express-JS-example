@@ -1,62 +1,29 @@
-const faker = require("faker");
+const User = require('../models/User');
 
 class UsersService {
-    constructor() {
-        this.users = [];
-        this.nextId = 1;
-        this.generate();
+    async create(data) {
+        const user = new User(data);
+        return await user.save();
     }
 
-    generate() {
-        for (let i = 1; i <= 10; i++) {
-            this.users.push({
-                id: this.nextId++,
-                Name: faker.name.findName(),
-                Username: faker.internet.userName(),
-                pass: faker.internet.password()
-            });
-        }
+    async getAll() {
+        return await User.find();
     }
 
-    create(data) {
-        const newUser = {
-            id: this.nextId++,
-            ...data
-        };
-        this.users.push(newUser);
-        return newUser;
+    async getById(id) {
+        return await User.findById(id);
     }
 
-    getAll() {
-        return this.users;
+    async update(id, data) {
+        return await User.findByIdAndUpdate(id, data, { new: true, overwrite: true });
     }
 
-    getById(id) {
-        return this.users.find(u => u.id == id);
+    async patch(id, data) {
+        return await User.findByIdAndUpdate(id, { $set: data }, { new: true });
     }
 
-    update(id, data) {
-        const index = this.users.findIndex(u => u.id == id);
-        if (index === -1) return null;
-
-        this.users[index] = { id: Number(id), ...data };
-        return this.users[index];
-    }
-
-    patch(id, data) {
-        const index = this.users.findIndex(u => u.id == id);
-        if (index === -1) return null;
-
-        this.users[index] = { ...this.users[index], ...data, id: Number(id) };
-        return this.users[index];
-    }
-
-    delete(id) {
-        const index = this.users.findIndex(u => u.id == id);
-        if (index === -1) return null;
-
-        const deleted = this.users.splice(index, 1);
-        return deleted[0];
+    async delete(id) {
+        return await User.findByIdAndDelete(id);
     }
 }
 

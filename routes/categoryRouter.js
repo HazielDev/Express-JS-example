@@ -25,8 +25,12 @@ const { categoryService, productsService } = require('../services');
  *               items:
  *                 $ref: '#/components/schemas/Category'
  */
-router.get('/', (req, res) => {
-    res.json(categoryService.getAll());
+router.get('/', async (req, res) => {
+    try {
+        res.json(await categoryService.getAll());
+    } catch (e) {
+        res.status(500).json({ message: e.message });
+    }
 });
 
 /**
@@ -40,7 +44,7 @@ router.get('/', (req, res) => {
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *         description: ID de la categoría
  *     responses:
  *       200:
@@ -52,15 +56,17 @@ router.get('/', (req, res) => {
  *       404:
  *         description: Categoría no encontrada
  */
-router.get('/:id', (req, res) => {
-    const { id } = req.params;
-    const category = categoryService.getById(id);
-
-    if (!category) {
-        return res.status(404).json({ message: `Categoría con id ${id} no encontrada` });
+router.get('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const category = await categoryService.getById(id);
+        if (!category) {
+            return res.status(404).json({ message: `Categoría con id ${id} no encontrada` });
+        }
+        res.json(category);
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-
-    res.json(category);
 });
 
 /**
@@ -81,15 +87,17 @@ router.get('/:id', (req, res) => {
  *       400:
  *         description: Faltan datos obligatorios
  */
-router.post('/', (req, res) => {
-    const { categoryName, description } = req.body;
-
-    if (!categoryName || !description) {
-        return res.status(400).json({ message: 'categoryName y description son obligatorios' });
+router.post('/', async (req, res) => {
+    try {
+        const { categoryName, description } = req.body;
+        if (!categoryName || !description) {
+            return res.status(400).json({ message: 'categoryName y description son obligatorios' });
+        }
+        const newCategory = await categoryService.create({ categoryName, description });
+        res.status(201).json(newCategory);
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-
-    const newCategory = categoryService.create({ categoryName, description });
-    res.status(201).json(newCategory);
 });
 
 /**
@@ -103,7 +111,7 @@ router.post('/', (req, res) => {
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *         description: ID de la categoría
  *     requestBody:
  *       required: true
@@ -119,21 +127,21 @@ router.post('/', (req, res) => {
  *       404:
  *         description: Categoría no encontrada
  */
-router.put('/:id', (req, res) => {
-    const { id } = req.params;
-    const { categoryName, description } = req.body;
-
-    if (!categoryName || !description) {
-        return res.status(400).json({ message: 'categoryName y description son obligatorios' });
+router.put('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { categoryName, description } = req.body;
+        if (!categoryName || !description) {
+            return res.status(400).json({ message: 'categoryName y description son obligatorios' });
+        }
+        const updated = await categoryService.update(id, { categoryName, description });
+        if (!updated) {
+            return res.status(404).json({ message: `Categoría con id ${id} no encontrada` });
+        }
+        res.json(updated);
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-
-    const updated = categoryService.update(id, { categoryName, description });
-
-    if (!updated) {
-        return res.status(404).json({ message: `Categoría con id ${id} no encontrada` });
-    }
-
-    res.json(updated);
 });
 
 /**
@@ -147,7 +155,7 @@ router.put('/:id', (req, res) => {
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *         description: ID de la categoría
  *     requestBody:
  *       required: true
@@ -166,17 +174,18 @@ router.put('/:id', (req, res) => {
  *       404:
  *         description: Categoría no encontrada
  */
-router.patch('/:id', (req, res) => {
-    const { id } = req.params;
-    const updates = req.body;
-
-    const patched = categoryService.patch(id, updates);
-
-    if (!patched) {
-        return res.status(404).json({ message: `Categoría con id ${id} no encontrada` });
+router.patch('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const updates = req.body;
+        const patched = await categoryService.patch(id, updates);
+        if (!patched) {
+            return res.status(404).json({ message: `Categoría con id ${id} no encontrada` });
+        }
+        res.json(patched);
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-
-    res.json(patched);
 });
 
 /**
@@ -190,7 +199,7 @@ router.patch('/:id', (req, res) => {
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *         description: ID de la categoría
  *     responses:
  *       200:
@@ -200,21 +209,20 @@ router.patch('/:id', (req, res) => {
  *       404:
  *         description: Categoría no encontrada
  */
-router.delete('/:id', (req, res) => {
-    const { id } = req.params;
-
-    // Verificar si hay productos asociados a esta categoría
-    if (productsService.hasCategoryProducts(id)) {
-        return res.status(400).json({ message: `No se puede eliminar la categoría con id ${id} porque tiene productos asociados` });
+router.delete('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (await productsService.hasCategoryProducts(id)) {
+            return res.status(400).json({ message: `No se puede eliminar la categoría con id ${id} porque tiene productos asociados` });
+        }
+        const deleted = await categoryService.delete(id);
+        if (!deleted) {
+            return res.status(404).json({ message: `Categoría con id ${id} no encontrada` });
+        }
+        res.status(200).json({ message: `Categoría con id ${id} se borró 👍`, category: deleted });
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-
-    const deleted = categoryService.delete(id);
-
-    if (!deleted) {
-        return res.status(404).json({ message: `Categoría con id ${id} no encontrada` });
-    }
-
-    res.status(200).json({ message: `Categoría con id ${id} se borró 👍`, category: deleted });
 });
 
 module.exports = router;

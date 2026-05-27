@@ -25,8 +25,12 @@ const { brandService, productsService } = require('../services');
  *               items:
  *                 $ref: '#/components/schemas/Brand'
  */
-router.get('/', (req, res) => {
-    res.json(brandService.getAll());
+router.get('/', async (req, res) => {
+    try {
+        res.json(await brandService.getAll());
+    } catch (e) {
+        res.status(500).json({ message: e.message });
+    }
 });
 
 /**
@@ -40,7 +44,7 @@ router.get('/', (req, res) => {
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *         description: ID de la marca
  *     responses:
  *       200:
@@ -52,15 +56,17 @@ router.get('/', (req, res) => {
  *       404:
  *         description: Marca no encontrada
  */
-router.get('/:id', (req, res) => {
-    const { id } = req.params;
-    const brand = brandService.getById(id);
-
-    if (!brand) {
-        return res.status(404).json({ message: `Marca con id ${id} no encontrada` });
+router.get('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const brand = await brandService.getById(id);
+        if (!brand) {
+            return res.status(404).json({ message: `Marca con id ${id} no encontrada` });
+        }
+        res.json(brand);
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-
-    res.json(brand);
 });
 
 /**
@@ -81,15 +87,17 @@ router.get('/:id', (req, res) => {
  *       400:
  *         description: Faltan datos obligatorios
  */
-router.post('/', (req, res) => {
-    const { brandName, description } = req.body;
-
-    if (!brandName || !description) {
-        return res.status(400).json({ message: 'brandName y description son obligatorios' });
+router.post('/', async (req, res) => {
+    try {
+        const { brandName, description } = req.body;
+        if (!brandName || !description) {
+            return res.status(400).json({ message: 'brandName y description son obligatorios' });
+        }
+        const newBrand = await brandService.create({ brandName, description });
+        res.status(201).json(newBrand);
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-
-    const newBrand = brandService.create({ brandName, description });
-    res.status(201).json(newBrand);
 });
 
 /**
@@ -103,7 +111,7 @@ router.post('/', (req, res) => {
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *         description: ID de la marca
  *     requestBody:
  *       required: true
@@ -119,21 +127,21 @@ router.post('/', (req, res) => {
  *       404:
  *         description: Marca no encontrada
  */
-router.put('/:id', (req, res) => {
-    const { id } = req.params;
-    const { brandName, description } = req.body;
-
-    if (!brandName || !description) {
-        return res.status(400).json({ message: 'brandName y description son obligatorios' });
+router.put('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { brandName, description } = req.body;
+        if (!brandName || !description) {
+            return res.status(400).json({ message: 'brandName y description son obligatorios' });
+        }
+        const updatedBrand = await brandService.update(id, { brandName, description });
+        if (!updatedBrand) {
+            return res.status(404).json({ message: `Marca con id ${id} no encontrada` });
+        }
+        res.json(updatedBrand);
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-
-    const updatedBrand = brandService.update(id, { brandName, description });
-
-    if (!updatedBrand) {
-        return res.status(404).json({ message: `Marca con id ${id} no encontrada` });
-    }
-
-    res.json(updatedBrand);
 });
 
 /**
@@ -147,7 +155,7 @@ router.put('/:id', (req, res) => {
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *         description: ID de la marca
  *     responses:
  *       200:
@@ -157,21 +165,20 @@ router.put('/:id', (req, res) => {
  *       404:
  *         description: Marca no encontrada
  */
-router.delete('/:id', (req, res) => {
-    const { id } = req.params;
-
-    // Verificar si hay productos asociados a esta marca
-    if (productsService.hasBrandProducts(id)) {
-        return res.status(400).json({ message: `No se puede borrar la marca con id: ${id} porque tiene productos asociados` });
+router.delete('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (await productsService.hasBrandProducts(id)) {
+            return res.status(400).json({ message: `No se puede borrar la marca con id: ${id} porque tiene productos asociados` });
+        }
+        const deletedBrand = await brandService.delete(id);
+        if (!deletedBrand) {
+            return res.status(404).json({ message: `Marca con id ${id} no encontrada` });
+        }
+        res.json({ message: `Marca con id ${id} borrada con éxito.`, brand: deletedBrand });
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-
-    const deletedBrand = brandService.delete(id);
-
-    if (!deletedBrand) {
-        return res.status(404).json({ message: `Marca con id ${id} no encontrada` });
-    }
-
-    res.json({ message: `Marca con id ${id} borrada con éxito.`, brand: deletedBrand });
 });
 
 module.exports = router;

@@ -1,79 +1,47 @@
-const faker = require("faker");
+const Product = require('../models/Product');
 
 class ProductsService {
-    constructor() {
-        this.products = [];
-        this.nextId = 1;
-        this.generate();
+    async create(data) {
+        const product = new Product(data);
+        return await product.save();
     }
 
-    generate() {
-        for (let i = 1; i <= 10; i++) {
-            this.products.push({
-                Id: this.nextId++,
-                image: faker.image.imageUrl(),
-                productName: faker.commerce.productName(),
-                Price: parseInt(faker.commerce.price(), 10),
-                description: faker.lorem.sentence(),
-                active: true,
-                Stock: 12,
-                categoryId: i,
-                brandId: i
-            });
-        }
+    async getAll() {
+        return await Product.find();
     }
 
-    create(data) {
-        const newProduct = {
-            Id: this.nextId++,
-            ...data
-        };
-        this.products.push(newProduct);
-        return newProduct;
+    async getById(id) {
+        return await Product.findById(id);
     }
 
-    getAll() {
-        return this.products;
+    async getByPrice(price) {
+        return await Product.find({ Price: Number(price) });
     }
 
-    getById(id) {
-        return this.products.find(p => p.Id == id);
+    async getByCategory(categoryId) {
+        return await Product.find({ categoryId });
     }
 
-    getByPrice(price) {
-        return this.products.filter(p => p.Price == price);
+    async getByBrand(brandId) {
+        return await Product.find({ brandId });
     }
 
-    getByCategory(categoryId) {
-        return this.products.filter(p => p.categoryId == categoryId);
+    async hasCategoryProducts(categoryId) {
+        const count = await Product.countDocuments({ categoryId });
+        return count > 0;
     }
 
-    getByBrand(brandId) {
-        return this.products.filter(p => p.brandId == brandId);
+    async hasBrandProducts(brandId) {
+        const count = await Product.countDocuments({ brandId });
+        return count > 0;
     }
 
-    hasCategoryProducts(categoryId) {
-        return this.products.some(p => p.categoryId == categoryId);
+    async update(id, data) {
+        return await Product.findByIdAndUpdate(id, data, { new: true });
     }
 
-    hasBrandProducts(brandId) {
-        return this.products.some(p => p.brandId == brandId);
-    }
-
-    update(id, data) {
-        const index = this.products.findIndex(p => p.Id == id);
-        if (index === -1) return null;
-
-        this.products[index] = { ...this.products[index], ...data, Id: Number(id) };
-        return this.products[index];
-    }
-
-    delete(id) {
-        const index = this.products.findIndex(p => p.Id == id);
-        if (index === -1) return null;
-
-        const deleted = this.products.splice(index, 1);
-        return deleted[0];
+    async delete(id) {
+        return await Product.findByIdAndDelete(id);
     }
 }
 

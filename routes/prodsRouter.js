@@ -25,8 +25,12 @@ const { productsService, categoryService, brandService } = require('../services'
  *               items:
  *                 $ref: '#/components/schemas/Product'
  */
-router.get('/', (req, res) => {
-    res.json(productsService.getAll());
+router.get('/', async (req, res) => {
+    try {
+        res.json(await productsService.getAll());
+    } catch (e) {
+        res.status(500).json({ message: e.message });
+    }
 });
 
 /**
@@ -52,9 +56,13 @@ router.get('/', (req, res) => {
  *               items:
  *                 $ref: '#/components/schemas/Product'
  */
-router.get('/precio/:price', (req, res) => {
-    const { price } = req.params;
-    res.status(200).json(productsService.getByPrice(price));
+router.get('/precio/:price', async (req, res) => {
+    try {
+        const { price } = req.params;
+        res.status(200).json(await productsService.getByPrice(price));
+    } catch (e) {
+        res.status(500).json({ message: e.message });
+    }
 });
 
 /**
@@ -68,7 +76,7 @@ router.get('/precio/:price', (req, res) => {
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *         description: ID del producto
  *     responses:
  *       200:
@@ -87,23 +95,25 @@ router.get('/precio/:price', (req, res) => {
  *       404:
  *         description: Producto no encontrado
  */
-router.get('/:id', (req, res) => {
-    const { id } = req.params;
-    const product = productsService.getById(id);
-
-    if (!product) {
-        return res.status(404).json({ message: "Producto no encontrado" });
+router.get('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const product = await productsService.getById(id);
+        if (!product) {
+            return res.status(404).json({ message: "Producto no encontrado" });
+        }
+        const [category, brand] = await Promise.all([
+            categoryService.getById(product.categoryId),
+            brandService.getById(product.brandId)
+        ]);
+        res.status(200).json({
+            ...product.toObject(),
+            category: category || null,
+            brand: brand || null
+        });
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-
-    // Enriquecer con datos de categoría y marca
-    const category = categoryService.getById(product.categoryId);
-    const brand = brandService.getById(product.brandId);
-
-    res.status(200).json({
-        ...product,
-        category: category || null,
-        brand: brand || null
-    });
 });
 
 /**
@@ -124,26 +134,25 @@ router.get('/:id', (req, res) => {
  *       400:
  *         description: Faltan datos obligatorios o categoría/marca no encontrada
  */
-router.post('/', (req, res) => {
-    const { productName, Price, description, categoryId, brandId } = req.body;
-
-    if (!productName || !Price || !description || !categoryId || !brandId) {
-        return res.status(400).json({ message: "Faltan datos obligatorios" });
+router.post('/', async (req, res) => {
+    try {
+        const { productName, Price, description, categoryId, brandId } = req.body;
+        if (!productName || !Price || !description || !categoryId || !brandId) {
+            return res.status(400).json({ message: "Faltan datos obligatorios" });
+        }
+        if (!await categoryService.getById(categoryId)) {
+            return res.status(400).json({ message: `Categoría con id ${categoryId} no encontrada` });
+        }
+        if (!await brandService.getById(brandId)) {
+            return res.status(400).json({ message: `Marca con id ${brandId} no encontrada` });
+        }
+        const newProduct = await productsService.create({
+            productName, Price, description, active: true, Stock: 0, categoryId, brandId
+        });
+        res.status(201).json({ message: "Producto creado exitosamente", product: newProduct });
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-
-    // Validar que la categoría y marca existan
-    if (!categoryService.getById(categoryId)) {
-        return res.status(400).json({ message: `Categoría con id ${categoryId} no encontrada` });
-    }
-    if (!brandService.getById(brandId)) {
-        return res.status(400).json({ message: `Marca con id ${brandId} no encontrada` });
-    }
-
-    const newProduct = productsService.create({
-        productName, Price, description, active: true, Stock: 0, categoryId, brandId
-    });
-
-    res.status(201).json({ message: "Producto creado exitosamente", product: newProduct });
 });
 
 /**
@@ -157,7 +166,7 @@ router.post('/', (req, res) => {
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *         description: ID del producto
  *     requestBody:
  *       required: true
@@ -173,21 +182,21 @@ router.post('/', (req, res) => {
  *       404:
  *         description: Producto no encontrado
  */
-router.put('/:id', (req, res) => {
-    const { id } = req.params;
-    const { productName, Price, description, categoryId, brandId } = req.body;
-
-    if (!productName || !Price || !description || !categoryId || !brandId) {
-        return res.status(400).json({ message: "Faltan datos obligatorios" });
+router.put('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { productName, Price, description, categoryId, brandId } = req.body;
+        if (!productName || !Price || !description || !categoryId || !brandId) {
+            return res.status(400).json({ message: "Faltan datos obligatorios" });
+        }
+        const updated = await productsService.update(id, { productName, Price, description, categoryId, brandId });
+        if (!updated) {
+            return res.status(404).json({ message: `Producto con id ${id} no encontrado` });
+        }
+        res.json({ message: `Producto con ID: ${id} se actualizo de manera exitosa`, product: updated });
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-
-    const updated = productsService.update(id, { productName, Price, description, categoryId, brandId });
-
-    if (!updated) {
-        return res.status(404).json({ message: `Producto con id ${id} no encontrado` });
-    }
-
-    res.json({ message: `Producto con ID: ${id} se actualizo de manera exitosa`, product: updated });
 });
 
 /**
@@ -201,7 +210,7 @@ router.put('/:id', (req, res) => {
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *         description: ID del producto
  *     responses:
  *       200:
@@ -209,16 +218,17 @@ router.put('/:id', (req, res) => {
  *       404:
  *         description: Producto no encontrado
  */
-router.delete('/:id', (req, res) => {
-    const { id } = req.params;
-
-    const deleted = productsService.delete(id);
-
-    if (!deleted) {
-        return res.status(404).json({ message: `Producto con id ${id} no encontrado` });
+router.delete('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const deleted = await productsService.delete(id);
+        if (!deleted) {
+            return res.status(404).json({ message: `Producto con id ${id} no encontrado` });
+        }
+        res.json({ message: `Producto con ID: ${id} se borro de manera exitosa`, product: deleted });
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-
-    res.json({ message: `Producto con ID: ${id} se borro de manera exitosa`, product: deleted });
 });
 
 module.exports = router;

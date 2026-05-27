@@ -1,61 +1,29 @@
-const faker = require("faker");
+const Category = require('../models/Category');
 
 class CategoryService {
-    constructor() {
-        this.categories = [];
-        this.nextId = 1;
-        this.generate();
+    async create(data) {
+        const category = new Category(data);
+        return await category.save();
     }
 
-    generate() {
-        for (let i = 1; i <= 10; i++) {
-            this.categories.push({
-                Id: this.nextId++,
-                categoryName: faker.commerce.department(),
-                description: faker.lorem.sentence(),
-            });
-        }
+    async getAll() {
+        return await Category.find();
     }
 
-    create(data) {
-        const newCategory = {
-            Id: this.nextId++,
-            ...data
-        };
-        this.categories.push(newCategory);
-        return newCategory;
+    async getById(id) {
+        return await Category.findById(id);
     }
 
-    getAll() {
-        return this.categories;
+    async update(id, data) {
+        return await Category.findByIdAndUpdate(id, data, { new: true });
     }
 
-    getById(id) {
-        return this.categories.find(c => c.Id == id);
+    async patch(id, data) {
+        return await Category.findByIdAndUpdate(id, { $set: data }, { new: true });
     }
 
-    update(id, data) {
-        const index = this.categories.findIndex(c => c.Id == id);
-        if (index === -1) return null;
-
-        this.categories[index] = { ...this.categories[index], ...data };
-        return this.categories[index];
-    }
-
-    patch(id, data) {
-        const index = this.categories.findIndex(c => c.Id == id);
-        if (index === -1) return null;
-
-        this.categories[index] = { ...this.categories[index], ...data, Id: Number(id) };
-        return this.categories[index];
-    }
-
-    delete(id) {
-        const index = this.categories.findIndex(c => c.Id == id);
-        if (index === -1) return null;
-
-        const deleted = this.categories.splice(index, 1);
-        return deleted[0];
+    async delete(id) {
+        return await Category.findByIdAndDelete(id);
     }
 }
 

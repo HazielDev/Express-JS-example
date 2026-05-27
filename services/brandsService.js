@@ -1,65 +1,26 @@
-const faker = require("faker");
+const Brand = require('../models/Brand');
 
-class brandService {
-    constructor(){
-        this.brands = [];
-        this.nextId = 1;
-        this.generate();
-    }   
-
-    generate(){
-       for (let i = 1; i <= 10; i++) {
-            this.brands.push({
-                Id: this.nextId++,
-                brandName: faker.company.companyName(),
-                description: faker.company.catchPhrase(),
-            });
-        }
+class BrandService {
+    async create(data) {
+        const brand = new Brand(data);
+        return await brand.save();
     }
 
-    create(data){
-        const newBrand = {
-            Id: this.nextId++,
-            ...data
-        }
-
-        this.brands.push(newBrand);
-        return newBrand;
+    async getAll() {
+        return await Brand.find();
     }
 
-    getAll(){
-        return this.brands;
+    async getById(id) {
+        return await Brand.findById(id);
     }
 
-    getById(id){
-        return this.brands.find(b => b.Id == id);
+    async update(id, data) {
+        return await Brand.findByIdAndUpdate(id, data, { new: true });
     }
 
-    update(id, data){
-        const index = this.brands.findIndex(b => b.Id == id);
-        if(index === -1){
-            return null;
-        }
-
-        const brand = this.brands[index];
-        this.brands[index] = {
-            ...brand,
-            ...data
-        }
-
-        return this.brands[index];
-    }
-
-    delete(id){
-        const index = this.brands.findIndex(b => b.Id == id);
-        if(index === -1){
-            return null;
-        }
-        
-        const deleted = this.brands.splice(index, 1);
-        return deleted[0];
+    async delete(id) {
+        return await Brand.findByIdAndDelete(id);
     }
 }
 
-module.exports = brandService;
-    
+module.exports = BrandService;

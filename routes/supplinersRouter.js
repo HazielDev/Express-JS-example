@@ -25,8 +25,12 @@ const { suppliersService } = require('../services');
  *               items:
  *                 $ref: '#/components/schemas/Supplier'
  */
-router.get('/', (req, res) => {
-    res.json(suppliersService.getAll());
+router.get('/', async (req, res) => {
+    try {
+        res.json(await suppliersService.getAll());
+    } catch (e) {
+        res.status(500).json({ message: e.message });
+    }
 });
 
 /**
@@ -40,20 +44,24 @@ router.get('/', (req, res) => {
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *     responses:
  *       200:
  *         description: Proveedor encontrado
  *       404:
  *         description: Proveedor no encontrado
  */
-router.get('/:id', (req, res) => {
-    const { id } = req.params;
-    const supplier = suppliersService.getById(id);
-    if (!supplier) {
-        return res.status(404).json({ message: `Proveedor con id ${id} no encontrado` });
+router.get('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const supplier = await suppliersService.getById(id);
+        if (!supplier) {
+            return res.status(404).json({ message: `Proveedor con id ${id} no encontrado` });
+        }
+        res.json(supplier);
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-    res.json(supplier);
 });
 
 /**
@@ -74,13 +82,17 @@ router.get('/:id', (req, res) => {
  *       400:
  *         description: Faltan datos obligatorios
  */
-router.post('/', (req, res) => {
-    const { supplierName, contactName, phone, email, active, address } = req.body;
-    if (!supplierName || !contactName || !email) {
-        return res.status(400).json({ message: 'supplierName, contactName y email son obligatorios' });
+router.post('/', async (req, res) => {
+    try {
+        const { supplierName, contactName, phone, email, active, address } = req.body;
+        if (!supplierName || !contactName || !email) {
+            return res.status(400).json({ message: 'supplierName, contactName y email son obligatorios' });
+        }
+        const newSupplier = await suppliersService.create({ supplierName, contactName, phone, email, active, address });
+        res.status(201).json(newSupplier);
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-    const newSupplier = suppliersService.create({ supplierName, contactName, phone, email, active, address });
-    res.status(201).json(newSupplier);
 });
 
 /**
@@ -94,7 +106,7 @@ router.post('/', (req, res) => {
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *     requestBody:
  *       required: true
  *       content:
@@ -109,17 +121,21 @@ router.post('/', (req, res) => {
  *       404:
  *         description: Proveedor no encontrado
  */
-router.put('/:id', (req, res) => {
-    const { id } = req.params;
-    const { supplierName, contactName, phone, email, active, address } = req.body;
-    if (!supplierName || !contactName || !email) {
-        return res.status(400).json({ message: 'supplierName, contactName y email son obligatorios' });
+router.put('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { supplierName, contactName, phone, email, active, address } = req.body;
+        if (!supplierName || !contactName || !email) {
+            return res.status(400).json({ message: 'supplierName, contactName y email son obligatorios' });
+        }
+        const updated = await suppliersService.update(id, { supplierName, contactName, phone, email, active, address });
+        if (!updated) {
+            return res.status(404).json({ message: `Proveedor con id ${id} no encontrado` });
+        }
+        res.json(updated);
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-    const updated = suppliersService.update(id, { supplierName, contactName, phone, email, active, address });
-    if (!updated) {
-        return res.status(404).json({ message: `Proveedor con id ${id} no encontrado` });
-    }
-    res.json(updated);
 });
 
 /**
@@ -133,7 +149,7 @@ router.put('/:id', (req, res) => {
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *     requestBody:
  *       required: true
  *       content:
@@ -159,14 +175,18 @@ router.put('/:id', (req, res) => {
  *       404:
  *         description: Proveedor no encontrado
  */
-router.patch('/:id', (req, res) => {
-    const { id } = req.params;
-    const updates = req.body;
-    const patched = suppliersService.patch(id, updates);
-    if (!patched) {
-        return res.status(404).json({ message: `Proveedor con id ${id} no encontrado` });
+router.patch('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const updates = req.body;
+        const patched = await suppliersService.patch(id, updates);
+        if (!patched) {
+            return res.status(404).json({ message: `Proveedor con id ${id} no encontrado` });
+        }
+        res.json(patched);
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-    res.json(patched);
 });
 
 /**
@@ -180,20 +200,24 @@ router.patch('/:id', (req, res) => {
  *         name: id
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *     responses:
  *       200:
  *         description: Proveedor eliminado
  *       404:
  *         description: Proveedor no encontrado
  */
-router.delete('/:id', (req, res) => {
-    const { id } = req.params;
-    const deleted = suppliersService.delete(id);
-    if (!deleted) {
-        return res.status(404).json({ message: `Proveedor con id ${id} no encontrado` });
+router.delete('/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const deleted = await suppliersService.delete(id);
+        if (!deleted) {
+            return res.status(404).json({ message: `Proveedor con id ${id} no encontrado` });
+        }
+        res.json({ message: `Proveedor con id ${id} eliminado exitosamente`, supplier: deleted });
+    } catch (e) {
+        res.status(500).json({ message: e.message });
     }
-    res.json({ message: `Proveedor con id ${id} eliminado exitosamente`, supplier: deleted });
 });
 
 module.exports = router;

@@ -1,77 +1,34 @@
-const faker = require("faker");
+const Supplier = require('../models/Supplier');
 
 class SuppliersService {
-    constructor() {
-        this.suppliers = [];
-        this.nextId = 1;
-        this.generate();
-    }
-
-    generate() {
-        for (let i = 1; i <= 10; i++) {
-            this.suppliers.push({
-                Id: this.nextId++,
-                supplierName: faker.company.companyName(),
-                contactName: faker.name.findName(),
-                phone: faker.phone.phoneNumber(),
-                email: faker.internet.email(),
-                active: faker.datatype.boolean(),
-                address: faker.address.streetAddress() + ", " + faker.address.city()
-            });
-        }
-    }
-
-    create(data) {
-        const newSupplier = {
-            Id: this.nextId++,
+    async create(data) {
+        const supplier = new Supplier({
             phone: '',
             active: true,
             address: '',
             ...data
-        };
-        this.suppliers.push(newSupplier);
-        return newSupplier;
+        });
+        return await supplier.save();
     }
 
-    getAll() {
-        return this.suppliers;
+    async getAll() {
+        return await Supplier.find();
     }
 
-    getById(id) {
-        return this.suppliers.find(s => s.Id == id);
+    async getById(id) {
+        return await Supplier.findById(id);
     }
 
-    update(id, data) {
-        const index = this.suppliers.findIndex(s => s.Id == id);
-        if (index === -1) return null;
-
-        const current = this.suppliers[index];
-        this.suppliers[index] = {
-            Id: Number(id),
-            supplierName: data.supplierName,
-            contactName: data.contactName,
-            phone: data.phone || current.phone,
-            email: data.email,
-            active: data.active !== undefined ? data.active : current.active,
-            address: data.address || current.address
-        };
-        return this.suppliers[index];
+    async update(id, data) {
+        return await Supplier.findByIdAndUpdate(id, data, { new: true });
     }
 
-    patch(id, data) {
-        const index = this.suppliers.findIndex(s => s.Id == id);
-        if (index === -1) return null;
-
-        this.suppliers[index] = { ...this.suppliers[index], ...data, Id: Number(id) };
-        return this.suppliers[index];
+    async patch(id, data) {
+        return await Supplier.findByIdAndUpdate(id, { $set: data }, { new: true });
     }
 
-    delete(id) {
-        const index = this.suppliers.findIndex(s => s.Id == id);
-        if (index === -1) return null;
-
-        const deleted = this.suppliers.splice(index, 1);
-        return deleted[0];
+    async delete(id) {
+        return await Supplier.findByIdAndDelete(id);
     }
 }
 
